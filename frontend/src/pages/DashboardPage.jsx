@@ -1,126 +1,177 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { BarChart, Bell, Brain, CalendarDays, ChevronRight, CircleDollarSign, FileText, Landmark, Plus, Search, Settings, TrendingUp, Users, Wallet2 } from 'lucide-react';
+import { Bell, Brain, CalendarDays, ChevronRight, CircleDollarSign, Landmark, Plus, Search, TrendingUp, Users, Wallet2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PageTransition } from '../components/Layout';
 import SakhiAI from '../components/SakhiAI';
+import { useAppData } from '../contexts/AppDataContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { parseReportDate } from '../utils/reporting';
+import { useAuth } from '../contexts/AuthContext';
 
-const cards = [
-  { titleKey: 'totalMembers', value: '1,248', change: '+12.4%', icon: Users },
-  { titleKey: 'totalSavings', value: '₹24.8L', change: '+8.2%', icon: Wallet2 },
-  { titleKey: 'activeLoans', value: '184', change: '+5.1%', icon: Landmark },
-  { titleKey: 'monthlyCollection', value: '₹4.6L', change: '+14.3%', icon: CircleDollarSign }
-];
+const activityStatusTranslations = {
+  Approved: 'reportStatusApproved',
+  Paid: 'paymentSuccess',
+  Pending: 'paymentPending',
+  Overdue: 'statusOverdue',
+  Deposit: 'depositType'
+};
 
-const activities = [
-  { titleKey: 'activityShantiDeposit', timeValue: 8, timeKey: 'minutesAgo', tone: 'approved' },
-  { titleKey: 'activityMeeraLoan', timeValue: 1, timeKey: 'hourAgo', tone: 'approved' },
-  { titleKey: 'activityMeetingUpdated', timeValue: 4, timeKey: 'hoursAgo', tone: 'pending' },
-  { titleKey: 'activityReminderCreated', timeKey: 'tomorrow', tone: 'pending' }
-];
+export default function DashboardPage({ onOpenCommand, onOpenModal }) {
+  const { t, formatRecordDate } = useLanguage();
+  const { members, savings, loans, payments, meetings, askSakhiAI } = useAppData();
+  const { isLeader } = useAuth();
+  const [guidance, setGuidance] = useState('');
 
-const meetings = [
-  { titleKey: 'monthlyReviewMeeting', timeKey: 'meetingTime' },
-  { titleKey: 'loanCommitteeMeeting', timeKey: 'meetingTime' },
-  { titleKey: 'savingsCircleMeeting', timeKey: 'meetingTime' }
-];
+  const memberSavings = members.reduce((total, member) => total + (Number(member.savings) || 0), 0);
+  const activeLoans = loans.filter((loan) => loan.status === 'Approved').length;
+  const now = new Date();
+  const monthlyCollection = savings.reduce((total, record) => {
+    const date = parseReportDate(record.date);
+    return date && date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()
+      ? total + (Number(record.amount) || 0)
+      : total;
+  }, 0);
+  const money = (amount) => `₹${Number(amount).toLocaleString('en-IN')}`;
 
-export default function DashboardPage() {
-  const { t } = useLanguage();
+  const stats = [
+    { titleKey: 'totalMembers', value: members.length.toLocaleString('en-IN'), icon: Users, path: '/members' },
+    { titleKey: 'totalSavings', value: money(memberSavings), icon: Wallet2, path: '/savings' },
+    { titleKey: 'activeLoans', value: activeLoans.toLocaleString('en-IN'), icon: Landmark, path: '/loans' },
+    { titleKey: 'monthlyCollection', value: money(monthlyCollection), icon: CircleDollarSign, path: '/payments' }
+  ];
+
+  const recentActivity = [
+    ...savings.map((record) => ({
+      id: `saving-${record.id}`,
+      name: record.member,
+      category: t('savingsColumn'),
+      detail: `${money(record.amount)} · ${formatRecordDate(record.date)}`,
+      status: record.type || 'Deposit',
+      path: '/savings'
+    })),
+    ...payments.map((record) => ({
+      id: `payment-${record.id}`,
+      name: record.member,
+      category: t('payments'),
+      detail: `${money(record.amount)} · ${formatRecordDate(record.date)}`,
+      status: record.status,
+      path: '/payments'
+    })),
+    ...loans.map((record) => ({
+      id: `loan-${record.id}`,
+      name: record.member,
+      category: t('loanColumn'),
+      detail: `${money(record.amount)} · ${record.tenure}`,
+      status: record.status,
+      path: '/loans'
+    })),
+    ...meetings.map((record) => ({
+      id: `meeting-${record.id}`,
+      name: record.title,
+      category: t('meetingsBadge'),
+      detail: record.time,
+      status: '',
+      path: '/meetings'
+    }))
+  ].slice(0, 8);
+
+  const quickActions = [
+    { title: t('actionMember'), mode: 'member' },
+    { title: t('actionDeposit'), mode: 'savings' },
+    { title: t('actionLoan'), path: '/loans' },
+    { title: t('actionMeeting'), mode: 'meeting' }
+  ];
 
   return (
     <PageTransition>
-      <div className="dashboard-layout">
-        <aside className="sidebar">
-          <div className="brand" style={{marginBottom:'1.6rem'}}>
-            <div className="brand-mark">S</div>
-            <span>SakhiSetu</span>
-          </div>
-          <Link className="active" to="/dashboard"><TrendingUp size={18}/> {t('dashboard')}</Link>
-          <Link to="/members"><Users size={18}/> {t('memberColumn')}</Link>
-          <Link to="/savings"><Wallet2 size={18}/> {t('savingsColumn')}</Link>
-          <Link to="/loans"><Landmark size={18}/> {t('loanColumn')}</Link>
-          <Link to="/meetings"><CalendarDays size={18}/> {t('meetingsBadge')}</Link>
-          <Link to="/reports"><FileText size={18}/> {t('reports')}</Link>
-          <Link to="/analytics"><BarChart size={18}/> {t('analytics')}</Link>
-          <Link to="/login"><Settings size={18}/> {t('signOut')}</Link>
-        </aside>
-        <main className="main-content">
-          <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', gap:'1rem', marginBottom:'1.2rem', flexWrap:'wrap'}}>
+      <div>
+          <div className="dashboard-header">
             <div>
               <div className="badge">{t('overviewBadge')}</div>
-              <h2 style={{margin:'0.4rem 0 0', fontFamily:'Poppins, sans-serif'}}>{t('dashboardTitle')}</h2>
+              <h2 style={{margin:'0.4rem 0 0', fontFamily:'Poppins, sans-serif'}}>{t('dashboard')}</h2>
             </div>
-            <div style={{display:'flex', gap:'.6rem', alignItems:'center'}}>
-              <button className="btn btn-secondary"><Search size={16}/></button>
-              <button className="btn btn-secondary"><Bell size={16}/></button>
-              <Link to="/members" className="btn btn-primary"><Plus size={16}/> {t('newMember')}</Link>
+            <div className="dashboard-header-actions">
+              <button className="btn btn-secondary dashboard-icon-button" aria-label={t('searchReports')} title={t('searchReports')} onClick={onOpenCommand}><Search size={16}/></button>
+              <Link to="/payments" className="btn btn-secondary dashboard-icon-button" aria-label={t('payments')} title={t('payments')}><Bell size={16}/></Link>
+              {isLeader && <button className="btn btn-primary" onClick={() => onOpenModal('member')}><Plus size={16}/> {t('newMember')}</button>}
             </div>
           </div>
 
           <div className="dashboard-grid">
-            <div className="grid-2" style={{gap:'1rem'}}>
-              {cards.map((card, idx) => {
-                const Icon = card.icon;
-                return <motion.div key={idx} whileHover={{y:-4}} className="stat-card">
-                  <div style={{display:'flex', justifyContent:'space-between', alignItems:'center'}}>
-                    <h3>{t(card.titleKey)}</h3>
-                    <div className="brand-mark" style={{width:'36px', height:'36px', borderRadius:'12px'}}><Icon size={16}/></div>
-                  </div>
-                  <div className="value" style={{marginTop:'0.25rem'}}>{card.value}</div>
-                  <div className="muted" style={{fontSize:'.9rem'}}>{card.change} {t('fromLastMonth')}</div>
-                </motion.div>;
-              })}
+            <div className="dashboard-stats">
+              {stats.map(({ titleKey, value, icon: Icon, path }) => (
+                <motion.div key={titleKey} whileHover={{y:-4}} whileTap={{scale:.99}}>
+                  <Link to={path} className="stat-card dashboard-stat-link">
+                    <div style={{display:'flex', justifyContent:'space-between', alignItems:'center'}}>
+                      <h3>{t(titleKey)}</h3>
+                      <div className="brand-mark" style={{width:'36px', height:'36px', borderRadius:'12px'}}><Icon size={16}/></div>
+                    </div>
+                    <div className="value" style={{marginTop:'0.25rem'}}>{value}</div>
+                    <span className="dashboard-stat-hint">{t('viewDetails')} <ChevronRight size={14}/></span>
+                  </Link>
+                </motion.div>
+              ))}
             </div>
-            <div className="card" style={{padding:'1.2rem'}}>
+            <div className="card dashboard-panel">
               <div className="section-title" style={{marginBottom:'1rem'}}>
-                <h2 style={{fontSize:'1.2rem'}}>{t('upcomingMeetings')}</h2>
-                <a href="#" className="muted">{t('viewAll')}</a>
+                <h2>{t('upcomingMeetings')}</h2>
+                <Link to="/meetings" className="dashboard-text-link">{t('viewAll')}</Link>
               </div>
-              <div style={{display:'grid', gap:'.8rem'}}>
-                {meetings.map((meeting, idx) => <div key={idx} className="card" style={{padding:'.9rem', background:'#fdfcf7'}}>
-                  <div style={{fontWeight:700}}>{t(meeting.titleKey)}</div>
-                  <div className="muted">{t(meeting.timeKey)}</div>
-                </div>)}
+              <div className="dashboard-meetings">
+                {meetings.slice(0, 4).map((meeting) => (
+                  <Link key={meeting.id} to="/meetings" className="dashboard-meeting">
+                    <span className="dashboard-meeting-icon"><CalendarDays size={17}/></span>
+                    <span className="dashboard-meeting-content"><strong>{meeting.title}</strong><span className="muted">{meeting.time}</span></span>
+                    <ChevronRight size={16}/>
+                  </Link>
+                ))}
+                {!meetings.length && <p className="muted">{t('noMeetings')}</p>}
               </div>
+              {isLeader && <button className="btn btn-secondary dashboard-add-meeting" onClick={() => onOpenModal('meeting')}><Plus size={16}/>{t('actionMeeting')}</button>}
             </div>
           </div>
 
-          <div className="grid-2" style={{marginTop:'1.2rem', gap:'1rem'}}>
-            <div className="card" style={{padding:'1.2rem'}}>
+          <div className="dashboard-lower-grid">
+            <section className="card dashboard-panel">
               <div className="section-title">
-                <h2 style={{fontSize:'1.2rem'}}>{t('recentActivity')}</h2>
-                <a href="#" className="muted">{t('syncLabel')}</a>
+                <h2>{t('recentActivity')}</h2>
+                <Link to="/reports" className="dashboard-text-link">{t('viewAll')}</Link>
               </div>
-              <div style={{display:'grid', gap:'.8rem'}}>
-                {activities.map((item, idx) => {
-                  const timeText = item.timeKey === 'tomorrow' ? t(item.timeKey) : `${item.timeValue} ${t(item.timeKey)}`;
-                  return <div key={idx} style={{display:'flex', justifyContent:'space-between', alignItems:'center', padding:'.8rem 0', borderBottom:'1px solid var(--border)'}}>
-                    <div>
-                      <div style={{fontWeight:700}}>{t(item.titleKey)}</div>
-                      <div className="muted">{timeText}</div>
-                    </div>
-                    <span className={`status-pill ${item.tone === 'approved' ? 'status-approved' : 'status-pending'}`}>{item.tone === 'approved' ? t('paymentSuccess') : t('paymentPending')}</span>
-                  </div>;
-                })}
+              <div className="dashboard-activity-list">
+                {recentActivity.map((item) => (
+                  <Link key={item.id} to={item.path} className="dashboard-activity">
+                    <span className="dashboard-activity-marker" aria-hidden="true"/>
+                    <span className="dashboard-activity-content">
+                      <strong>{item.name} · {item.category}</strong>
+                      <span className="muted">{item.detail}</span>
+                    </span>
+                    {item.status && <span className={`status-pill ${item.status === 'Overdue' ? 'status-overdue' : item.status === 'Pending' ? 'status-pending' : 'status-approved'}`}>
+                      {t(activityStatusTranslations[item.status] || item.status)}
+                    </span>}
+                  </Link>
+                ))}
+                {!recentActivity.length && <p className="muted">{t('noRecentActivity')}</p>}
               </div>
-            </div>
-            <div className="card" style={{padding:'1.2rem'}}>
-              <div className="section-title">
-                <h2 style={{fontSize:'1.2rem'}}>{t('quickActionsTitle')}</h2>
-              </div>
-              <div style={{display:'grid', gap:'.75rem'}}>
-                {[t('actionMember'), t('actionDeposit'), t('actionLoan'), t('actionMeeting')].map((action, idx) => <button key={idx} className="btn btn-secondary" style={{justifyContent:'space-between', padding:'0.9rem 1rem'}}><span>{action}</span><ChevronRight size={16}/></button>)}
-              </div>
-              <div className="card" style={{marginTop:'1rem', padding:'1rem', background:'linear-gradient(135deg, rgba(93,124,63,0.08), rgba(142,179,196,0.12))'}}>
-                <div style={{display:'flex', alignItems:'center', gap:'.6rem', marginBottom:'.45rem'}}><Brain size={16} color="var(--accent)"/><strong>{t('aiPanelTitle')}</strong></div>
-                <p className="muted" style={{margin:'0 0 .7rem'}}>{t('aiPanelText')}</p>
-                <button className="btn btn-primary">{t('actionPrompt')}</button>
+            </section>
+            <section className="card dashboard-panel">
+              <div className="section-title"><h2>{t('quickActionsTitle')}</h2></div>
+              {isLeader && <div className="dashboard-quick-actions">
+                {quickActions.map((action) => action.path ? (
+                  <Link key={action.title} to={action.path} className="btn btn-secondary dashboard-quick-action"><span>{action.title}</span><ChevronRight size={16}/></Link>
+                ) : (
+                  <button key={action.title} className="btn btn-secondary dashboard-quick-action" onClick={() => onOpenModal(action.mode)}><span>{action.title}</span><ChevronRight size={16}/></button>
+                ))}
+              </div>}
+              <div className="card dashboard-guidance">
+                <div className="dashboard-guidance-title"><Brain size={17} color="var(--accent)"/><strong>{t('aiPanelTitle')}</strong></div>
+                <p className="muted">{t('aiPanelText')}</p>
+                <button className="btn btn-primary" onClick={() => setGuidance(askSakhiAI('summarize dashboard').message)}>{t('actionPrompt')}</button>
+                {guidance && <p className="dashboard-guidance-result" aria-live="polite">{guidance}</p>}
               </div>
               <SakhiAI />
-            </div>
+            </section>
           </div>
-        </main>
       </div>
     </PageTransition>
   );

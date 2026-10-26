@@ -30,7 +30,7 @@ export default function SakhiAI() {
         <strong>Sakhi AI Assistant</strong>
       </div>
       <div style={{ display: 'grid', gap: '.6rem', marginBottom: '.75rem' }}>
-        {messages.map((message, idx) => <div key={idx} className="card" style={{ padding: '.75rem', background: message.role === 'assistant' ? '#f5f9f0' : '#fff' }}>{message.content}</div>)}
+        {messages.map((message, idx) => <div key={idx} className={`card sakhi-message ${message.role === 'assistant' ? 'sakhi-message-assistant' : ''}`} style={{ padding: '.75rem' }}>{message.content}</div>)}
       </div>
       <form onSubmit={handleSubmit} style={{ display: 'flex', gap: '.6rem' }}>
         <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={placeholderText} style={{ flex: 1 }} />

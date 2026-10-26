@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowRight, LockKeyhole, Mail, ShieldCheck, Smartphone } from 'lucide-react';
 import { PageTransition } from '../components/Layout';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useAuth } from '../contexts/AuthContext';
 
 const authModes = {
   '/login': { titleKey: 'authLoginTitle', subtitleKey: 'authLoginSubtitle', buttonKey: 'authButtonLogin' },
@@ -15,11 +16,15 @@ const authModes = {
 export default function AuthPage() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { token: invitationToken } = useParams();
+  const { setSession } = useAuth();
   const { t } = useLanguage();
   const mode = authModes[location.pathname] || authModes['/login'];
   const isRegister = location.pathname === '/register';
-  const isAuthAction = isRegister || location.pathname === '/login';
-  const [form, setForm] = useState({ name: '', organization: '', email: '', password: '' });
+  const isInvitation = location.pathname.startsWith('/join/');
+  const isAuthAction = isRegister || isInvitation || location.pathname === '/login';
+  const [loginAs, setLoginAs] = useState(new URLSearchParams(location.search).get('role') === 'member' ? 'member' : 'leader');
+  const [form, setForm] = useState({ name: '', organization: '', email: '', phone: '', village: '', password: '' });
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -34,13 +39,20 @@ export default function AuthPage() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch(`/api/auth/${isRegister ? 'register' : 'login'}`, {
+      const endpoint = isInvitation ? '/api/auth/accept-invitation' : `/api/auth/${isRegister ? 'register' : 'login'}`;
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ...(isRegister ? { name: form.name.trim(), organization: form.organization.trim() } : {}),
+          ...(isInvitation ? {
+            token: invitationToken,
+            name: form.name.trim(),
+            phone: form.phone.trim(),
+            village: form.village.trim()
+          } : isRegister ? { name: form.name.trim(), organization: form.organization.trim() } : {}),
           email: form.email.trim().toLowerCase(),
-          password: form.password
+          password: form.password,
+          ...(!isRegister && !isInvitation ? { loginAs } : {})
         })
       });
       const responseBody = await response.text();
@@ -58,8 +70,8 @@ export default function AuthPage() {
         throw new Error(t('authInvalidResponse'));
       }
 
-      window.localStorage.setItem('sakhisetu-auth', JSON.stringify(result));
-      navigate('/dashboard', { replace: true });
+      setSession(result);
+      navigate(isRegister || isInvitation ? '/dashboard' : location.state?.from?.pathname || '/dashboard', { replace: true });
     } catch (requestError) {
       setError(requestError.message || t('authRequestFailed'));
     } finally {
@@ -87,39 +99,54 @@ export default function AuthPage() {
               <div className="brand-mark">S</div>
               <span>SakhiSetu</span>
             </div>
-            <h3 style={{margin:'0.2rem 0 0', fontFamily:'Poppins, sans-serif'}}>{t(mode.titleKey)}</h3>
-            <p className="muted" style={{margin:0}}>{t(mode.subtitleKey)}</p>
-            {isRegister && <>
+            <h3 style={{margin:'0.2rem 0 0', fontFamily:'Poppins, sans-serif'}}>{isInvitation ? t('memberInviteTitle') : isRegister ? t('leaderRegisterTitle') : t(mode.titleKey)}</h3>
+            <p className="muted" style={{margin:0}}>{isInvitation ? t('memberInviteText') : isRegister ? t('leaderRegisterText') : t(mode.subtitleKey)}</p>
+            {location.pathname === '/login' && <div className="auth-role-options" role="group" aria-label={t('authLoginAs')}>
+              <button type="button" className={`btn ${loginAs === 'leader' ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={loginAs === 'leader'} onClick={() => setLoginAs('leader')}>{t('leaderSignIn')}</button>
+              <button type="button" className={`btn ${loginAs === 'member' ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={loginAs === 'member'} onClick={() => setLoginAs('member')}>{t('memberSignIn')}</button>
+            </div>}
+            {(isRegister || isInvitation) && <>
               <label style={{display:'grid', gap:'.35rem'}}>
                 <span className="muted">{t('authName')}</span>
                 <input className="input" name="name" autoComplete="name" value={form.name} onChange={updateField} required />
               </label>
-              <label style={{display:'grid', gap:'.35rem'}}>
+              {isRegister && <label style={{display:'grid', gap:'.35rem'}}>
                 <span className="muted">{t('authOrganization')}</span>
                 <input className="input" name="organization" autoComplete="organization" value={form.organization} onChange={updateField} />
-              </label>
+              </label>}
+              {isInvitation && <>
+                <label style={{display:'grid', gap:'.35rem'}}>
+                  <span className="muted">{t('phoneLabel')}</span>
+                  <input className="input" name="phone" type="tel" autoComplete="tel" value={form.phone} onChange={updateField} required />
+                </label>
+                <label style={{display:'grid', gap:'.35rem'}}>
+                  <span className="muted">{t('village')}</span>
+                  <input className="input" name="village" autoComplete="address-level2" value={form.village} onChange={updateField} required />
+                </label>
+              </>}
             </>}
             <label style={{display:'grid', gap:'.35rem'}}>
               <span className="muted">{t('emailLabel')}</span>
-              <div style={{display:'flex', alignItems:'center', gap:'.6rem', border:'1px solid var(--border)', borderRadius:'14px', padding:'0.8rem 0.9rem', background:'white'}}>
+              <div className="auth-input-wrap" style={{display:'flex', alignItems:'center', gap:'.6rem', border:'1px solid var(--border)', borderRadius:'14px', padding:'0.8rem 0.9rem', background:'white'}}>
                 <Mail size={16} />
                 <input className="input" style={{border:'none', padding:0}} name="email" type="email" autoComplete="email" placeholder={t('emailPlaceholder')} value={form.email} onChange={updateField} required />
               </div>
             </label>
             {location.pathname !== '/forgot-password' && location.pathname !== '/verify-email' && <label style={{display:'grid', gap:'.35rem'}}>
                 <span className="muted">{t('passwordLabel')}</span>
-                <div style={{display:'flex', alignItems:'center', gap:'.6rem', border:'1px solid var(--border)', borderRadius:'14px', padding:'0.8rem 0.9rem', background:'white'}}>
+                <div className="auth-input-wrap" style={{display:'flex', alignItems:'center', gap:'.6rem', border:'1px solid var(--border)', borderRadius:'14px', padding:'0.8rem 0.9rem', background:'white'}}>
                   <LockKeyhole size={16} />
-                  <input className="input" style={{border:'none', padding:0}} name="password" type="password" autoComplete={isRegister ? 'new-password' : 'current-password'} placeholder={t('passwordPlaceholder')} minLength={6} value={form.password} onChange={updateField} required />
+                  <input className="input" style={{border:'none', padding:0}} name="password" type="password" autoComplete={isRegister || isInvitation ? 'new-password' : 'current-password'} placeholder={t('passwordPlaceholder')} minLength={6} value={form.password} onChange={updateField} required />
                 </div>
               </label>}
             {error && <p role="alert" className="muted" style={{color:'var(--danger, #b42318)', margin:0}}>{error}</p>}
             <button className="btn btn-primary" type="submit" disabled={!isAuthAction || isSubmitting}>
-              {isSubmitting ? t('authSubmitting') : t(mode.buttonKey)} <ArrowRight size={16}/>
+              {isSubmitting ? t('authSubmitting') : t(isInvitation ? 'acceptInvitation' : isRegister ? 'leaderRegisterButton' : loginAs === 'leader' ? 'leaderSignIn' : 'memberSignIn')} <ArrowRight size={16}/>
             </button>
             <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:'.6rem'}}>
-              {!isRegister && <Link to="/forgot-password" className="muted">{t('forgotPassword')}</Link>}
-              <Link to={isRegister ? '/login' : '/register'} className="muted">{isRegister ? t('signIn') : t('createAccount')}</Link>
+              {!isRegister && !isInvitation && <Link to="/forgot-password" className="muted">{t('forgotPassword')}</Link>}
+              {isRegister ? <Link to="/login" className="muted">{t('signIn')}</Link>
+                : !isInvitation && <Link to="/register" className="muted">{t('createAccount')}</Link>}
             </div>
           </form>
         </div>

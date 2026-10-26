@@ -4,7 +4,8 @@
   "private": true,
   "description": "SakhiSetu - premium SHG management platform",
   "scripts": {
-    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "dev": "concurrently -n database,server,client \"npm run dev:database\" \"npm run server\" \"npm run client\"",
+    "dev:database": "powershell -NoProfile -ExecutionPolicy Bypass -File backend/scripts/start-local-mongodb.ps1",
     "server": "cd backend && npm run dev",
     "client": "cd frontend && npm run dev",
     "install:all": "npm install && cd frontend && npm install && cd ../backend && npm install"

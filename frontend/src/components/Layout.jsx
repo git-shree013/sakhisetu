@@ -3,10 +3,12 @@ import { ArrowRight, Moon, Search, Sun, Sparkles } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTheme } from '../contexts/ThemeContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useAuth } from '../contexts/AuthContext';
 
 export function Navbar({ onOpenCommand }) {
   const { theme, toggleTheme } = useTheme();
   const { t, language, setLanguage } = useLanguage();
+  const { session, clearSession } = useAuth();
   return (
     <header className="navbar">
       <div className="container topbar">
@@ -21,8 +23,23 @@ export function Navbar({ onOpenCommand }) {
           <a href="#faq">{t('navFaq')}</a>
           <button className="btn btn-secondary" style={{padding:'0.75rem'}} onClick={() => setLanguage(language === 'en' ? 'hi' : 'en')}>{language === 'en' ? 'हिंदी' : 'EN'}</button>
           <button className="btn btn-secondary" style={{padding:'0.75rem'}} onClick={onOpenCommand}><Search size={16}/></button>
-          <button className="btn btn-secondary" style={{padding:'0.75rem'}} onClick={toggleTheme}>{theme === 'light' ? <Moon size={16}/> : <Sun size={16}/>}</button>
-          <Link to="/login" className="btn btn-secondary">{t('signIn')}</Link>
+          <button
+            className="btn btn-secondary theme-toggle"
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'light' ? t('darkMode') : t('lightMode')}
+            aria-pressed={theme === 'dark'}
+            title={theme === 'light' ? t('darkMode') : t('lightMode')}
+          >
+            {theme === 'light' ? <Moon size={16}/> : <Sun size={16}/>}
+            <span>{theme === 'light' ? t('darkMode') : t('lightMode')}</span>
+          </button>
+          {session?.user
+            ? <button type="button" className="btn btn-secondary" onClick={clearSession}>{t('signOut')}</button>
+            : <>
+              <Link to="/register" className="btn btn-secondary">{t('createAccount')}</Link>
+              <Link to="/login" className="btn btn-secondary">{t('signIn')}</Link>
+            </>}
           <Link to="/dashboard" className="btn btn-primary">{t('openDashboard')} <ArrowRight size={16}/></Link>
         </nav>
       </div>

@@ -1,16 +1,16 @@
 import express from 'express';
 import Meeting from '../models/Meeting.js';
-import { protect } from '../middleware/authMiddleware.js';
+import { getGroupId, protect, requireLeader } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-router.get('/', protect, async (_req, res) => {
-  const meetings = await Meeting.find().sort({ scheduledFor: 1 }).limit(20);
+router.get('/', protect, async (req, res) => {
+  const meetings = await Meeting.find({ organizationId: getGroupId(req.user) }).sort({ scheduledFor: 1 }).limit(100);
   res.json(meetings);
 });
 
-router.post('/', protect, async (req, res) => {
-  const meeting = await Meeting.create(req.body);
+router.post('/', protect, requireLeader, async (req, res) => {
+  const meeting = await Meeting.create({ ...req.body, organizationId: getGroupId(req.user) });
   res.status(201).json(meeting);
 });
 

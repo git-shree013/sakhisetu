@@ -9,8 +9,11 @@ import savingsRoutes from './routes/savingsRoutes.js';
 import loanRoutes from './routes/loanRoutes.js';
 import meetingRoutes from './routes/meetingRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
+import groupDataRoutes from './routes/groupDataRoutes.js';
+import { getJwtSecret } from './utils/jwtSecret.js';
 
 dotenv.config();
+getJwtSecret();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -29,6 +32,7 @@ app.use('/api/savings', savingsRoutes);
 app.use('/api/loans', loanRoutes);
 app.use('/api/meetings', meetingRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/group-data', groupDataRoutes);
 
 mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/sakhisetu').then(() => {
   console.log('MongoDB connected');

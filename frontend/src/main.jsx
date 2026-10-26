@@ -5,6 +5,7 @@ import App from './App';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { LanguageProvider } from './contexts/LanguageContext';
 import { AppDataProvider } from './contexts/AppDataContext';
+import { AuthProvider } from './contexts/AuthContext';
 import './styles/global.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
@@ -12,9 +13,11 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <ThemeProvider>
       <LanguageProvider>
         <BrowserRouter>
-          <AppDataProvider>
-            <App />
-          </AppDataProvider>
+          <AuthProvider>
+            <AppDataProvider>
+              <App />
+            </AppDataProvider>
+          </AuthProvider>
         </BrowserRouter>
       </LanguageProvider>
     </ThemeProvider>

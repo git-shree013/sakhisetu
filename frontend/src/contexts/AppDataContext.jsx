@@ -1,153 +1,116 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { useAuth } from './AuthContext';
+import { apiRequest } from '../utils/api';
 import { getSakhiAIResponse } from '../utils/sakhiAI.js';
 
-const initialMembers = [
-  { id: 1, name: 'Shanti Devi', phone: '9999999999', village: 'Bagh', savings: 18500, loan: 'Approved', attendance: '96%', status: 'Active' },
-  { id: 2, name: 'Meera Bai', phone: '8888888888', village: 'Khairpur', savings: 14200, loan: 'Pending', attendance: '92%', status: 'Under review' },
-  { id: 3, name: 'Kavita Yadav', phone: '7777777777', village: 'Madhukar', savings: 22900, loan: 'Open', attendance: '98%', status: 'Strong' }
-];
-
-const initialSavings = [
-  { id: 1, member: 'Shanti Devi', amount: 3500, date: '15 Jul 2026', type: 'Deposit' },
-  { id: 2, member: 'Meera Bai', amount: 2100, date: '12 Jul 2026', type: 'Deposit' }
-];
-
-const initialLoans = [
-  { id: 1, member: 'Asha Singh', amount: 25000, tenure: '12 months', status: 'Approved' },
-  { id: 2, member: 'Rani Patil', amount: 18000, tenure: '8 months', status: 'Pending' },
-  { id: 3, member: 'Sangita Rao', amount: 30000, tenure: '15 months', status: 'Overdue' }
-];
-
-const initialMeetings = [
-  { id: 1, title: 'Monthly review', time: 'Tomorrow • 10:30 AM', note: 'Review of loans and savings' },
-  { id: 2, title: 'Loan committee', time: 'Friday • 4:00 PM', note: 'Discuss new loan applications' }
-];
-
-const initialPayments = [
-  { id: 1, member: 'Shanti Devi', amount: 3500, date: '2026-07-15', method: 'UPI', status: 'Paid' },
-  { id: 2, member: 'Meera Bai', amount: 2100, date: '2026-07-12', method: 'Cash', status: 'Pending' }
-];
-
-function readStoredData() {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem('sakhisetu-data');
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function getInitialData() {
-  const stored = readStoredData();
-  if (stored) {
-    return {
-      members: stored.members || initialMembers,
-      savings: stored.savings || initialSavings,
-      loans: stored.loans || initialLoans,
-      meetings: stored.meetings || initialMeetings,
-      payments: stored.payments || initialPayments
-    };
-  }
-
-  return {
-    members: initialMembers,
-    savings: initialSavings,
-    loans: initialLoans,
-    meetings: initialMeetings,
-    payments: initialPayments
-  };
-}
-
-const AppDataContext = createContext();
+const emptyData = { members: [], savings: [], loans: [], meetings: [], payments: [] };
+const AppDataContext = createContext(null);
 
 export function AppDataProvider({ children }) {
-  const [data, setData] = useState(getInitialData);
+  const { session, isLeader } = useAuth();
+  const [data, setData] = useState(emptyData);
+  const [loading, setLoading] = useState(Boolean(session?.token));
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem('sakhisetu-data', JSON.stringify(data));
+    let active = true;
+    if (!session?.token) {
+      setData(emptyData);
+      setError('');
+      setLoading(false);
+      return () => { active = false; };
     }
-  }, [data]);
 
-  const addMember = (memberInput) => {
-    const newMember = {
-      id: Date.now(),
-      name: memberInput.name,
-      phone: memberInput.phone,
-      village: memberInput.village,
-      savings: Number(memberInput.savings) || 0,
-      loan: 'New',
-      attendance: '100%',
-      status: 'Active'
-    };
+    setLoading(true);
+    setError('');
+    apiRequest('/group-data')
+      .then((groupData) => {
+        if (active) setData({ ...emptyData, ...groupData });
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, [session?.token]);
 
-    setData((prev) => ({ ...prev, members: [newMember, ...prev.members] }));
+  const saveRecord = async (kind, record) => {
+    if (!isLeader) throw new Error('Member accounts have read-only access');
+    const result = await apiRequest(`/group-data/${kind}`, {
+      method: 'POST',
+      body: JSON.stringify(record)
+    });
+    setData({ ...emptyData, ...result.data });
+    return result.record;
   };
 
-  const recordSavings = (recordInput) => {
-    const amount = Number(recordInput.amount) || 0;
-    const memberName = recordInput.member;
+  const addMember = (memberInput) => saveRecord('members', {
+    id: Date.now(),
+    name: memberInput.name.trim(),
+    phone: memberInput.phone.trim(),
+    village: memberInput.village.trim(),
+    email: memberInput.email || '',
+    savings: Number(memberInput.savings) || 0,
+    loan: 'New',
+    attendance: '100%',
+    status: 'Active'
+  });
 
-    setData((prev) => ({
-      ...prev,
-      savings: [{
-        id: Date.now(),
-        member: memberName,
-        amount,
-        date: new Date().toLocaleDateString('en-IN'),
-        type: 'Deposit'
-      }, ...prev.savings],
-      members: prev.members.map((member) => member.name === memberName ? { ...member, savings: member.savings + amount } : member)
-    }));
-  };
+  const recordSavings = (recordInput) => saveRecord('savings', {
+    id: Date.now(),
+    member: recordInput.member.trim(),
+    amount: Number(recordInput.amount),
+    date: new Date().toISOString().slice(0, 10),
+    type: 'Deposit'
+  });
 
-  const approveLoan = (loanId) => {
-    setData((prev) => ({
-      ...prev,
-      loans: prev.loans.map((loan) => loan.id === loanId ? { ...loan, status: 'Approved' } : loan)
-    }));
+  const approveLoan = async (loanId) => {
+    if (!isLeader) throw new Error('Member accounts have read-only access');
+    const result = await apiRequest(`/group-data/loans/${encodeURIComponent(loanId)}/approve`, { method: 'PATCH' });
+    setData({ ...emptyData, ...result.data });
   };
 
   const addMeeting = (meetingInput) => {
-    const meeting = {
+    const scheduledFor = new Date(meetingInput.scheduledFor);
+    if (Number.isNaN(scheduledFor.getTime())) throw new Error('Choose a valid meeting date and time');
+    return saveRecord('meetings', {
       id: Date.now(),
-      title: meetingInput.title,
-      time: meetingInput.time,
-      note: meetingInput.note
-    };
-
-    setData((prev) => ({ ...prev, meetings: [meeting, ...prev.meetings] }));
+      title: meetingInput.title.trim(),
+      scheduledFor: scheduledFor.toISOString(),
+      time: scheduledFor.toLocaleString(),
+      note: (meetingInput.note || '').trim()
+    });
   };
 
-  const recordPayment = (paymentInput) => {
-    const payment = {
-      id: Date.now(),
-      member: paymentInput.member,
-      amount: Number(paymentInput.amount) || 0,
-      date: new Date().toISOString().slice(0, 10),
-      method: paymentInput.method || 'UPI',
-      status: 'Paid'
-    };
-    setData((prev) => ({ ...prev, payments: [payment, ...prev.payments] }));
-  };
+  const recordPayment = (paymentInput) => saveRecord('payments', {
+    id: Date.now(),
+    member: paymentInput.member.trim(),
+    amount: Number(paymentInput.amount),
+    date: new Date().toISOString().slice(0, 10),
+    method: paymentInput.method || 'UPI',
+    status: 'Paid'
+  });
 
   const askSakhiAI = (query) => getSakhiAIResponse(query, {
     members: data.members.length,
     activeLoans: data.loans.filter((loan) => loan.status === 'Approved').length,
     overdueLoans: data.loans.filter((loan) => loan.status === 'Overdue').length,
-    totalSavings: data.savings.reduce((sum, item) => sum + item.amount, 0)
+    totalSavings: data.savings.reduce((sum, item) => sum + Number(item.amount || 0), 0)
   });
 
   const value = useMemo(() => ({
     ...data,
+    loading,
+    error,
     addMember,
     recordSavings,
     approveLoan,
     addMeeting,
     recordPayment,
     askSakhiAI
-  }), [data]);
+  }), [data, loading, error, isLeader]);
 
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;
 }
