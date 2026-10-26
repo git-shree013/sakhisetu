@@ -4,7 +4,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useAppData } from '../contexts/AppDataContext';
 
 export default function LoansPage() {
-  const { t } = useLanguage();
+  const { t, translateRecordValue } = useLanguage();
   const { loans, approveLoan } = useAppData();
 
   return (
@@ -27,8 +27,8 @@ export default function LoansPage() {
                   <div style={{display:'flex', justifyContent:'space-between', alignItems:'center'}}>
                     <div><div style={{fontWeight:700}}>{loan.member}</div><div className="muted">{loan.tenure}</div></div>
                     <div style={{display:'flex', gap:'.5rem', alignItems:'center'}}>
-                      <span className={`status-pill ${loan.status === 'Approved' ? 'status-approved' : loan.status === 'Overdue' ? 'status-overdue' : 'status-pending'}`}>{loan.status}</span>
-                      {loan.status !== 'Approved' && <button className="btn btn-secondary" style={{padding:'0.4rem 0.7rem'}} onClick={() => approveLoan(loan.id)}>Approve</button>}
+                      <span className={`status-pill ${loan.status === 'Approved' ? 'status-approved' : loan.status === 'Overdue' ? 'status-overdue' : 'status-pending'}`}>{translateRecordValue(loan.status)}</span>
+                        {loan.status !== 'Approved' && <button className="btn btn-secondary" style={{padding:'0.4rem 0.7rem'}} onClick={() => approveLoan(loan.id)}>{t('approve')}</button>}
                     </div>
                   </div>
                   <div style={{marginTop:'.65rem', fontWeight:700, color:'var(--accent-dark)'}}>₹{loan.amount.toLocaleString('en-IN')}</div>

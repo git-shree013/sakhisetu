@@ -5,7 +5,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 
 export default function PaymentsPage() {
   const { payments = [] } = useAppData();
-  const { t } = useLanguage();
+  const { t, translateRecordValue, formatRecordDate } = useLanguage();
   const total = payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
 
   return (
@@ -21,8 +21,8 @@ export default function PaymentsPage() {
             </div>
             <div style={{ marginTop: '1rem', overflowX: 'auto' }}>
               <table className="table">
-                <thead><tr><th>Member</th><th>{t('paymentAmount')}</th><th>{t('paymentDate')}</th><th>{t('paymentMethod')}</th><th>{t('paymentStatus')}</th></tr></thead>
-                <tbody>{payments.map((payment) => <tr key={payment.id}><td>{payment.member}</td><td>₹{Number(payment.amount).toLocaleString('en-IN')}</td><td>{payment.date}</td><td>{payment.method}</td><td><span className={`status-pill ${payment.status === 'Paid' ? 'status-approved' : 'status-pending'}`}>{payment.status}</span></td></tr>)}</tbody>
+                <thead><tr><th>{t('memberColumn')}</th><th>{t('paymentAmount')}</th><th>{t('paymentDate')}</th><th>{t('paymentMethod')}</th><th>{t('paymentStatus')}</th></tr></thead>
+                <tbody>{payments.map((payment) => <tr key={payment.id}><td>{payment.member}</td><td>₹{Number(payment.amount).toLocaleString('en-IN')}</td><td>{formatRecordDate(payment.date)}</td><td>{translateRecordValue(payment.method)}</td><td><span className={`status-pill ${payment.status === 'Paid' ? 'status-approved' : 'status-pending'}`}>{translateRecordValue(payment.status)}</span></td></tr>)}</tbody>
               </table>
             </div>
           </div>

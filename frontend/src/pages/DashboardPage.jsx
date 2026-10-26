@@ -6,17 +6,23 @@ import SakhiAI from '../components/SakhiAI';
 import { useLanguage } from '../contexts/LanguageContext';
 
 const cards = [
-  { title: 'Total Members', value: '1,248', change: '+12.4%', icon: Users },
-  { title: 'Total Savings', value: '₹24.8L', change: '+8.2%', icon: Wallet2 },
-  { title: 'Active Loans', value: '184', change: '+5.1%', icon: Landmark },
-  { title: 'Monthly Collection', value: '₹4.6L', change: '+14.3%', icon: CircleDollarSign }
+  { titleKey: 'totalMembers', value: '1,248', change: '+12.4%', icon: Users },
+  { titleKey: 'totalSavings', value: '₹24.8L', change: '+8.2%', icon: Wallet2 },
+  { titleKey: 'activeLoans', value: '184', change: '+5.1%', icon: Landmark },
+  { titleKey: 'monthlyCollection', value: '₹4.6L', change: '+14.3%', icon: CircleDollarSign }
 ];
 
 const activities = [
-  { title: 'Shanti Devi deposited ₹3,500', time: '8 minutes ago', tone: 'approved' },
-  { title: 'Meera Bai loan request approved', time: '1 hour ago', tone: 'approved' },
-  { title: 'Meeting list updated', time: '4 hours ago', tone: 'pending' },
-  { title: 'Repayment reminder note created', time: 'Tomorrow', tone: 'pending' }
+  { titleKey: 'activityShantiDeposit', timeValue: 8, timeKey: 'minutesAgo', tone: 'approved' },
+  { titleKey: 'activityMeeraLoan', timeValue: 1, timeKey: 'hourAgo', tone: 'approved' },
+  { titleKey: 'activityMeetingUpdated', timeValue: 4, timeKey: 'hoursAgo', tone: 'pending' },
+  { titleKey: 'activityReminderCreated', timeKey: 'tomorrow', tone: 'pending' }
+];
+
+const meetings = [
+  { titleKey: 'monthlyReviewMeeting', timeKey: 'meetingTime' },
+  { titleKey: 'loanCommitteeMeeting', timeKey: 'meetingTime' },
+  { titleKey: 'savingsCircleMeeting', timeKey: 'meetingTime' }
 ];
 
 export default function DashboardPage() {
@@ -30,14 +36,14 @@ export default function DashboardPage() {
             <div className="brand-mark">S</div>
             <span>SakhiSetu</span>
           </div>
-          <Link className="active" to="/dashboard"><TrendingUp size={18}/> Dashboard</Link>
-          <Link to="/members"><Users size={18}/> Members</Link>
-          <Link to="/savings"><Wallet2 size={18}/> Savings</Link>
-          <Link to="/loans"><Landmark size={18}/> Loans</Link>
-          <Link to="/meetings"><CalendarDays size={18}/> Meetings</Link>
-          <Link to="/reports"><FileText size={18}/> Reports</Link>
-          <Link to="/analytics"><BarChart size={18}/> Analytics</Link>
-          <Link to="/login"><Settings size={18}/> Sign Out</Link>
+          <Link className="active" to="/dashboard"><TrendingUp size={18}/> {t('dashboard')}</Link>
+          <Link to="/members"><Users size={18}/> {t('memberColumn')}</Link>
+          <Link to="/savings"><Wallet2 size={18}/> {t('savingsColumn')}</Link>
+          <Link to="/loans"><Landmark size={18}/> {t('loanColumn')}</Link>
+          <Link to="/meetings"><CalendarDays size={18}/> {t('meetingsBadge')}</Link>
+          <Link to="/reports"><FileText size={18}/> {t('reports')}</Link>
+          <Link to="/analytics"><BarChart size={18}/> {t('analytics')}</Link>
+          <Link to="/login"><Settings size={18}/> {t('signOut')}</Link>
         </aside>
         <main className="main-content">
           <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', gap:'1rem', marginBottom:'1.2rem', flexWrap:'wrap'}}>
@@ -58,11 +64,11 @@ export default function DashboardPage() {
                 const Icon = card.icon;
                 return <motion.div key={idx} whileHover={{y:-4}} className="stat-card">
                   <div style={{display:'flex', justifyContent:'space-between', alignItems:'center'}}>
-                    <h3>{card.title}</h3>
+                    <h3>{t(card.titleKey)}</h3>
                     <div className="brand-mark" style={{width:'36px', height:'36px', borderRadius:'12px'}}><Icon size={16}/></div>
                   </div>
                   <div className="value" style={{marginTop:'0.25rem'}}>{card.value}</div>
-                  <div className="muted" style={{fontSize:'.9rem'}}>{card.change} from last month</div>
+                  <div className="muted" style={{fontSize:'.9rem'}}>{card.change} {t('fromLastMonth')}</div>
                 </motion.div>;
               })}
             </div>
@@ -72,9 +78,9 @@ export default function DashboardPage() {
                 <a href="#" className="muted">{t('viewAll')}</a>
               </div>
               <div style={{display:'grid', gap:'.8rem'}}>
-                {['Monthly Review', 'Loan Committee', 'Savings Circle'].map((item, idx) => <div key={idx} className="card" style={{padding:'.9rem', background:'#fdfcf7'}}>
-                  <div style={{fontWeight:700}}>{item}</div>
-                  <div className="muted">Tomorrow • 10:30 AM</div>
+                {meetings.map((meeting, idx) => <div key={idx} className="card" style={{padding:'.9rem', background:'#fdfcf7'}}>
+                  <div style={{fontWeight:700}}>{t(meeting.titleKey)}</div>
+                  <div className="muted">{t(meeting.timeKey)}</div>
                 </div>)}
               </div>
             </div>
@@ -87,13 +93,16 @@ export default function DashboardPage() {
                 <a href="#" className="muted">{t('syncLabel')}</a>
               </div>
               <div style={{display:'grid', gap:'.8rem'}}>
-                {activities.map((item, idx) => <div key={idx} style={{display:'flex', justifyContent:'space-between', alignItems:'center', padding:'.8rem 0', borderBottom:'1px solid var(--border)'}}>
-                  <div>
-                    <div style={{fontWeight:700}}>{item.title}</div>
-                    <div className="muted">{item.time}</div>
-                  </div>
-                  <span className={`status-pill ${item.tone === 'approved' ? 'status-approved' : 'status-pending'}`}>{item.tone === 'approved' ? 'Approved' : 'Pending'}</span>
-                </div>)}
+                {activities.map((item, idx) => {
+                  const timeText = item.timeKey === 'tomorrow' ? t(item.timeKey) : `${item.timeValue} ${t(item.timeKey)}`;
+                  return <div key={idx} style={{display:'flex', justifyContent:'space-between', alignItems:'center', padding:'.8rem 0', borderBottom:'1px solid var(--border)'}}>
+                    <div>
+                      <div style={{fontWeight:700}}>{t(item.titleKey)}</div>
+                      <div className="muted">{timeText}</div>
+                    </div>
+                    <span className={`status-pill ${item.tone === 'approved' ? 'status-approved' : 'status-pending'}`}>{item.tone === 'approved' ? t('paymentSuccess') : t('paymentPending')}</span>
+                  </div>;
+                })}
               </div>
             </div>
             <div className="card" style={{padding:'1.2rem'}}>

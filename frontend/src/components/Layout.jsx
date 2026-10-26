@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArrowRight, Menu, Moon, Search, Sun, Sparkles } from 'lucide-react';
+import { ArrowRight, Moon, Search, Sun, Sparkles } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTheme } from '../contexts/ThemeContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -25,7 +25,6 @@ export function Navbar({ onOpenCommand }) {
           <Link to="/login" className="btn btn-secondary">{t('signIn')}</Link>
           <Link to="/dashboard" className="btn btn-primary">{t('openDashboard')} <ArrowRight size={16}/></Link>
         </nav>
-        <button className="btn btn-secondary" style={{padding:'0.75rem'}}><Menu size={18}/></button>
       </div>
     </header>
   );

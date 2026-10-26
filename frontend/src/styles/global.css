@@ -95,7 +95,7 @@ img { max-width:100%; display:block; }
 .sidebar a.active, .sidebar a:hover { background:white; color:var(--accent-dark); box-shadow:0 8px 16px rgba(15,23,42,.05); }
 .dashboard-layout { display:flex; min-height:100vh; }
 .main-content { flex:1; padding:1.3rem 1.5rem 2rem; }
-.table { width:100%; border-collapse:collapse; overflow:hidden; border-radius:16px; }
+.table { width:100%; min-width:620px; border-collapse:collapse; overflow:hidden; border-radius:16px; }
 .table th, .table td { padding:1rem; border-bottom:1px solid var(--border); text-align:left; }
 .table th { color:var(--muted); font-size:.82rem; text-transform:uppercase; letter-spacing:.08em; }
 .status-pill { padding:.38rem .72rem; border-radius:999px; font-weight:700; font-size:.8rem; display:inline-flex; align-items:center; }
@@ -115,10 +115,39 @@ img { max-width:100%; display:block; }
   .sidebar { display:none; }
   .dashboard-layout { display:block; }
   .main-content { padding:1rem; }
+  .hero-visual { min-height:380px; }
+  .section { padding:3.5rem 0; }
+  .auth-shell { padding:1rem; }
 }
 @media (max-width: 720px) {
-  .nav-links { display:none; }
-  .hero { padding-top:2.5rem; }
+  .container { width:calc(100% - 1.2rem); }
+  .topbar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.75rem; }
+  .nav-links { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:.45rem .7rem; width:100%; }
+  .nav-links a, .nav-links .btn { width:auto; text-align:center; white-space:nowrap; }
+  .nav-links .btn { padding:0.6rem 0.8rem; }
+  .navbar { padding:.7rem 0; }
+  .brand-mark { width:38px; height:38px; border-radius:12px; }
+  .hero { padding:2.5rem 0 1.5rem; }
+  .hero h1 { font-size:clamp(2rem, 10vw, 3rem); }
+  .hero-visual { min-height:330px; border-radius:24px; }
+  .hero-content { padding:1.2rem; }
+  .hero-content h3 { font-size:1.3rem !important; }
+  .section { padding:2.5rem 0; }
+  .section-title { align-items:flex-start; flex-direction:column; }
+  .section-title h2 { font-size:1.25rem; }
+  .card, .stat-card, .panel-card { border-radius:18px; }
+  .card { padding:1rem !important; }
+  .btn { min-height:44px; padding:.75rem 1rem; }
+  .grid-4 { gap:.7rem; }
+  .stat-card { padding:.9rem; }
+  .stat-card .value { font-size:1.3rem; }
+  .main-content { padding:.75rem .6rem 1.5rem; }
+  .main-content > div:first-child h2 { font-size:1.35rem; }
+  .auth-card { border-radius:22px; }
+  .auth-hero, .auth-form { padding:1.3rem; }
+  .auth-hero { min-height:260px; }
+  .auth-form { gap:.75rem; }
+  .table th, .table td { padding:.75rem .65rem; }
+  .page-shell { overflow:hidden; }
   .form-row { grid-template-columns:1fr; }
-  .container { width:min(100% - 1.2rem, 1200px); }
 }

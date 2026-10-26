@@ -16,6 +16,7 @@ import PaymentsPage from './pages/PaymentsPage';
 import AuthPage from './pages/AuthPage';
 import NotFoundPage from './pages/NotFoundPage';
 import { useAppData } from './contexts/AppDataContext';
+import { useLanguage } from './contexts/LanguageContext';
 
 function App() {
   const [commandOpen, setCommandOpen] = useState(false);
@@ -23,6 +24,7 @@ function App() {
   const [modalMode, setModalMode] = useState('member');
   const [form, setForm] = useState({ name: '', phone: '', village: '', savings: '', member: '', amount: '', title: '', time: '', note: '' });
   const { addMember, recordSavings, addMeeting, recordPayment } = useAppData();
+  const { t } = useLanguage();
 
   const openModal = (mode) => {
     setModalMode(mode);
@@ -70,28 +72,28 @@ function App() {
       </Routes>
       <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} onOpen={() => setCommandOpen(true)} />
       <FloatingActionButton onOpenModal={openModal} />
-      <Modal open={modalOpen} title={modalMode === 'member' ? 'Add new member' : modalMode === 'savings' ? 'Record savings' : modalMode === 'payment' ? 'Record payment' : 'Add meeting'} onClose={() => setModalOpen(false)}>
+      <Modal open={modalOpen} title={modalMode === 'member' ? t('addNewMember') : modalMode === 'savings' ? t('recordSavings') : modalMode === 'payment' ? t('recordPayment') : t('addMeeting')} onClose={() => setModalOpen(false)}>
         <form onSubmit={submitQuickAction} style={{ display: 'grid', gap: '.8rem' }}>
           {modalMode === 'member' && (<>
-            <input className="input" placeholder="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
-            <input className="input" placeholder="Phone number" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required />
-            <input className="input" placeholder="Village" value={form.village} onChange={(e) => setForm({ ...form, village: e.target.value })} required />
-            <input className="input" placeholder="Opening savings" value={form.savings} onChange={(e) => setForm({ ...form, savings: e.target.value })} />
+            <input className="input" placeholder={t('namePlaceholder')} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+            <input className="input" placeholder={t('phonePlaceholder')} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required />
+            <input className="input" placeholder={t('villagePlaceholder')} value={form.village} onChange={(e) => setForm({ ...form, village: e.target.value })} required />
+            <input className="input" placeholder={t('openingSavingsPlaceholder')} value={form.savings} onChange={(e) => setForm({ ...form, savings: e.target.value })} />
           </>) }
           {modalMode === 'savings' && (<>
-            <input className="input" placeholder="Member name" value={form.member} onChange={(e) => setForm({ ...form, member: e.target.value })} required />
-            <input className="input" placeholder="Amount" type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} required />
+            <input className="input" placeholder={t('memberNamePlaceholder')} value={form.member} onChange={(e) => setForm({ ...form, member: e.target.value })} required />
+            <input className="input" placeholder={t('amountColumn')} type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} required />
           </>) }
           {modalMode === 'payment' && (<>
-            <input className="input" placeholder="Member name" value={form.member} onChange={(e) => setForm({ ...form, member: e.target.value })} required />
-            <input className="input" placeholder="Amount" type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} required />
+            <input className="input" placeholder={t('memberNamePlaceholder')} value={form.member} onChange={(e) => setForm({ ...form, member: e.target.value })} required />
+            <input className="input" placeholder={t('amountColumn')} type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} required />
           </>) }
           {modalMode === 'meeting' && (<>
-            <input className="input" placeholder="Meeting title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
-            <input className="input" placeholder="Time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} required />
-            <input className="input" placeholder="Notes" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} required />
+            <input className="input" placeholder={t('meetingTitlePlaceholder')} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
+            <input className="input" placeholder={t('timePlaceholder')} value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} required />
+            <input className="input" placeholder={t('notesPlaceholder')} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} required />
           </>) }
-          <button className="btn btn-primary" type="submit">Save</button>
+          <button className="btn btn-primary" type="submit">{t('save')}</button>
         </form>
       </Modal>
     </>
