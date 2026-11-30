@@ -1,5 +1,5 @@
 import { BarChart, CalendarDays, CircleDollarSign, FileText, Landmark, LogOut, TrendingUp, Users, Wallet2 } from 'lucide-react';
-import { Link, NavLink, Outlet, Navigate, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useAppData } from '../contexts/AppDataContext';
@@ -19,8 +19,6 @@ export default function DashboardLayout() {
   const { t } = useLanguage();
   const { session, clearSession } = useAuth();
   const { loading, error } = useAppData();
-  const location = useLocation();
-  if (!session?.token) return <Navigate to="/login" replace state={{ from: location }} />;
   if (loading) return <main className="container card" style={{padding:'1.2rem'}}>{t('loadingGroupData')}</main>;
   if (error) return <main className="container card" role="alert" style={{padding:'1.2rem'}}>{error}</main>;
 
@@ -38,9 +36,11 @@ export default function DashboardLayout() {
             </NavLink>
           ))}
         </nav>
-        <button className="dashboard-signout" type="button" onClick={clearSession}>
-          <LogOut size={18}/><span>{t('signOut')}</span>
-        </button>
+        {session?.token && (
+          <button className="dashboard-signout" type="button" onClick={clearSession}>
+            <LogOut size={18}/><span>{t('signOut')}</span>
+          </button>
+        )}
       </aside>
       <main className="main-content">
         <Outlet />

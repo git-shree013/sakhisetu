@@ -48,6 +48,7 @@ export default function DashboardPage({ onOpenCommand, onOpenModal }) {
       category: t('savingsColumn'),
       detail: `${money(record.amount)} · ${formatRecordDate(record.date)}`,
       status: record.type || 'Deposit',
+      timestamp: parseReportDate(record.date)?.getTime() || 0,
       path: '/savings'
     })),
     ...payments.map((record) => ({
@@ -56,6 +57,7 @@ export default function DashboardPage({ onOpenCommand, onOpenModal }) {
       category: t('payments'),
       detail: `${money(record.amount)} · ${formatRecordDate(record.date)}`,
       status: record.status,
+      timestamp: parseReportDate(record.date)?.getTime() || 0,
       path: '/payments'
     })),
     ...loans.map((record) => ({
@@ -64,6 +66,7 @@ export default function DashboardPage({ onOpenCommand, onOpenModal }) {
       category: t('loanColumn'),
       detail: `${money(record.amount)} · ${record.tenure}`,
       status: record.status,
+      timestamp: 0,
       path: '/loans'
     })),
     ...meetings.map((record) => ({
@@ -72,9 +75,17 @@ export default function DashboardPage({ onOpenCommand, onOpenModal }) {
       category: t('meetingsBadge'),
       detail: record.time,
       status: '',
+      timestamp: record.scheduledFor ? new Date(record.scheduledFor).getTime() : 0,
       path: '/meetings'
     }))
-  ].slice(0, 8);
+  ].sort((left, right) => right.timestamp - left.timestamp).slice(0, 8);
+
+  const nowTime = now.getTime();
+  const upcomingMeetings = meetings
+    .filter((meeting) => meeting.scheduledFor && !Number.isNaN(new Date(meeting.scheduledFor).getTime()))
+    .filter((meeting) => new Date(meeting.scheduledFor).getTime() >= nowTime)
+    .sort((left, right) => new Date(left.scheduledFor).getTime() - new Date(right.scheduledFor).getTime())
+    .slice(0, 4);
 
   const quickActions = [
     { title: t('actionMember'), mode: 'member' },
@@ -119,14 +130,14 @@ export default function DashboardPage({ onOpenCommand, onOpenModal }) {
                 <Link to="/meetings" className="dashboard-text-link">{t('viewAll')}</Link>
               </div>
               <div className="dashboard-meetings">
-                {meetings.slice(0, 4).map((meeting) => (
+                {upcomingMeetings.map((meeting) => (
                   <Link key={meeting.id} to="/meetings" className="dashboard-meeting">
                     <span className="dashboard-meeting-icon"><CalendarDays size={17}/></span>
                     <span className="dashboard-meeting-content"><strong>{meeting.title}</strong><span className="muted">{meeting.time}</span></span>
                     <ChevronRight size={16}/>
                   </Link>
                 ))}
-                {!meetings.length && <p className="muted">{t('noMeetings')}</p>}
+                {!upcomingMeetings.length && <p className="muted">{t('noMeetings')}</p>}
               </div>
               {isLeader && <button className="btn btn-secondary dashboard-add-meeting" onClick={() => onOpenModal('meeting')}><Plus size={16}/>{t('actionMeeting')}</button>}
             </div>

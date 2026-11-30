@@ -4,6 +4,25 @@ import { apiRequest } from '../utils/api';
 import { getSakhiAIResponse } from '../utils/sakhiAI.js';
 
 const emptyData = { members: [], savings: [], loans: [], meetings: [], payments: [] };
+const demoData = {
+  members: [
+    { id: 'demo-member-1', name: 'Sushila Devi', savings: 125000, status: 'Active' },
+    { id: 'demo-member-2', name: 'Radha Kumari', savings: 84000, status: 'Active' },
+    { id: 'demo-member-3', name: 'Meera Sharma', savings: 62000, status: 'Active' }
+  ],
+  savings: [
+    { id: 'demo-saving-1', member: 'Sushila Devi', amount: 5000, date: new Date().toISOString().slice(0, 10), type: 'Deposit' },
+    { id: 'demo-saving-2', member: 'Radha Kumari', amount: 3000, date: new Date().toISOString().slice(0, 10), type: 'Deposit' }
+  ],
+  loans: [
+    { id: 'demo-loan-1', member: 'Meera Sharma', amount: 25000, tenure: '12 months', status: 'Approved' },
+    { id: 'demo-loan-2', member: 'Radha Kumari', amount: 15000, tenure: '6 months', status: 'Pending' }
+  ],
+  meetings: [],
+  payments: [
+    { id: 'demo-payment-1', member: 'Sushila Devi', amount: 2000, date: new Date().toISOString().slice(0, 10), status: 'Paid' }
+  ]
+};
 const AppDataContext = createContext(null);
 
 export function AppDataProvider({ children }) {
@@ -15,7 +34,7 @@ export function AppDataProvider({ children }) {
   useEffect(() => {
     let active = true;
     if (!session?.token) {
-      setData(emptyData);
+      setData(demoData);
       setError('');
       setLoading(false);
       return () => { active = false; };
